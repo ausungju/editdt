@@ -55,5 +55,4 @@ editdt -n myapp
 
 ## Requirements
 
-- bash
 - Text editor (vim or nano, or set `$EDITOR` environment variable)
