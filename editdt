@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MODE_ALL=0
+MODE_COPY=1
+MODE_EDIT=2
+MODE_NEW=3
+
+FLAG_DESKTOP=-1
+
+
+usage() {
+	echo "Usage: $0 [-a | -c | -e | -h] <app-name>"
+	echo ""
+	echo "All editing is only for .desktop files in HOME directory."
+	echo "desktop files not present in the HOME directory are copied from the ROOT directory."
+	echo ""
+	echo "Options:"
+	echo "  -a    HOME and ROOT desktop files edit"
+	echo ""
+	echo "  -c    ROOT desktop file copy and edit"
+	echo "        if desktop file already exists in HOME, returns error"   
+	echo ""
+	echo "  -e    HOME desktop file edit"
+	echo "        if desktop file does not exist in HOME, returns error"
+	echo ""
+	echo "  -n    new desktop file creation in HOME"
+	echo "  -h    show this help message"
+	exit 1
+}
+
+copy() {
+	if [ -f "$HOME/.local/share/applications/$1.desktop" ]; then
+		return 0
+	fi
+
+	if [ -f "/usr/share/applications/$1.desktop" ]; then
+		cp "/usr/share/applications/$1.desktop" "$HOME/.local/share/applications/$1.desktop"
+	else
+		echo "Error: /usr/share/applications/$1.desktop does not exist."
+		exit 1
+	fi
+}
+
+edit() {
+	if [ -f "$HOME/.local/share/applications/$1.desktop" ]; then
+		$EDITOR "$HOME/.local/share/applications/$1.desktop"
+	else
+		echo "Error: $HOME/.local/share/applications/$1.desktop does not exist."
+		exit 1
+	fi
+}
+
+set_editor() {
+	if [ -n "${EDITOR:-}" ]; then
+		return
+	fi
+
+	if command -v vim >/dev/null 2>&1; then
+		export EDITOR=vim
+	elif command -v nano >/dev/null 2>&1; then
+		export EDITOR=nano
+	else
+		echo "No suitable text editor found. Please install vim or nano, or set the EDITOR environment variable."
+		exit 1
+	fi
+}
+
+while getopts "acenh" opt; do
+	case "$opt" in
+		a)
+			FLAG_DESKTOP=$MODE_ALL
+			;;
+		c)
+			FLAG_DESKTOP=$MODE_COPY
+			;;
+		e)
+			FLAG_DESKTOP=$MODE_EDIT
+			;;
+		n)
+			FLAG_DESKTOP=$MODE_NEW
+			;;
+		h)
+			usage
+			;;
+		*)
+			usage
+			;;
+	esac
+done
+shift $((OPTIND -1))
+
+set_editor
+
+if [ $FLAG_DESKTOP -eq -1 ] || [ $# -ne 1 ]; then
+	usage
+fi
+
+
+if [ "$FLAG_DESKTOP" -ne 3 ]; then
+	copy "$1"
+fi 
+
+edit "$1"
